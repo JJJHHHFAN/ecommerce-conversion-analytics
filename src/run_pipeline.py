@@ -18,6 +18,7 @@ from sklearn.preprocessing import StandardScaler
 
 from src.conversion import export
 from src.offline import render
+from src.runtime import runtime_versions
 from src.logic import build_snapshot, ordered_funnel
 
 
@@ -113,6 +114,7 @@ def main():
         "funnel_definition": "Unique visitor, strictly time-ordered view < addtocart < transaction; any item. Direct view-to-purchase shown separately.",
     }
     model_report = {
+        "runtime": runtime_versions(),
         "target": "Active visitor buys within [cutoff, cutoff + 7 days)",
         "features": FEATURES, "history": "[cutoff - 14 days, cutoff)",
         "cutoffs_utc": CUTOFFS, "split_sizes": {k: int(len(v)) for k, v in snapshots.items()},

@@ -1,4 +1,13 @@
 {
+  "runtime": {
+    "python": "3.12.13",
+    "duckdb": "1.5.3",
+    "numpy": "2.5.4",
+    "pandas": "2.3.3",
+    "pyarrow": "26.0.0",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1"
+  },
   "target": "Active visitor buys within [cutoff, cutoff + 7 days)",
   "features": [
     "view_count",
