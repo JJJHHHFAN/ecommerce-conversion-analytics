@@ -1,0 +1,44 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电商转化观察 · RetailRocket</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f5f0;color:#172f36;font:15px/1.65 system-ui;margin:0}main{max-width:1060px;padding:4vw;margin:auto}h1{font-size:clamp(28px,4vw,48px);margin:.3em 0}small,summary{color:#39605e}section{padding:24px 0;border-top:1px solid #bccbc4}h2{margin:0 0 12px;font-size:20px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:22px}.hero{background:#123b3c;color:white;padding:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:16px;margin:22px 0}.hero b{display:block;font-size:30px;color:#acf0cd}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;border-bottom:1px solid #dce1d9;padding:8px 2px;font-size:14px}td:first-child,th:first-child{text-align:left}i{display:block;background:#218575;height:9px;margin:5px 0 12px}label{display:block;margin:10px 0}input,select{accent-color:#16796e;vertical-align:middle;max-width:100%;font:inherit}input[type=number]{width:85px}output{font-size:21px;color:#12665a;font-weight:600}p{margin:.6em 0}button{background:#123b3c;color:white;border:0;padding:9px 15px;cursor:pointer}
+</style><main>
+<small>RETAILROCKET　 /　2015.05 — 09　 /　匿名行为日志</small>
+<h1>从第一次浏览到下单</h1>
+<div id="summary" class="hero"></div>
+<div class="row"><section><h2>同一件商品，走完三步的人有多少？</h2><div id="path"></div><small>按访客去重，允许跨会话，事件严格依次发生。</small></section>
+<section><h2>全期访客分群</h2><div id="segments"></div><small>按不同交易单号计单，每名访客仅归入一组。</small></section></div>
+<section><h2>从浏览到购买，用了多久？</h2><div id="timebars"></div><small>只统计可追溯同商品首次浏览的买家。每人取第一笔符合条件的购买，无需加购。</small></section>
+<section><h2>加购后 7 天内未购买同一商品</h2><p id="note"></p>
+<label>最低加购人数　<input type="range" id="minimum" min="10" max="250" step="5" value="30"> <b id="threshold"></b>　
+<select id="sort"><option value="lost">按未购人数</option><option value="rate">按未购率</option></select></label>
+<div id="products"></div><p><small id="count"></small>　<button id="download">导出全部筛选结果</button></p></section>
+<section><h2>次日提醒能否覆盖触达成本？</h2><p id="baseline"></p>
+<div class="row"><div>
+<label>假设触达比例　<input id="coverage" type="range" value="50"> <b id="share"></b></label>
+<label>增量（百分点） <input id="lift" type="number" step=".05" min="-.5" max="3" value=".3"></label>
+<label>每人触达成本（元） <input id="cost" type="number" min="0" step=".01" value=".05"></label>
+<label>新增买家贡献毛利（元） <input id="margin" type="number" min="1" value="40"></label></div>
+<div><output id="estimate"></output><p>以上为假设测算。可将符合条件的访客随机分为提醒组与对照组，比较第 2 至 7 天同商品购买率。日志没有触达记录和真实利润。</p></div></div></section>
+</main><script>
+const data=__DATA__,q=__QUALITY__, $=id=>document.getElementById(id),num=x=>x.toLocaleString('zh-CN'),pct=x=>(100*x).toFixed(2)+'%',{timing:t,basket:b,recall:r,funnel:f}=data;
+function table(head,rows){return '<table><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>'}
+$('summary').innerHTML=[['独立访客',num(q.visitors)],['同商品完整路径',num(f.buyers)],['加购后 7 天未购率',pct(1-b.converted/b.eligible)],['购买中位时长',t.median_minutes.toFixed(1)+' 分钟']].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('');
+const o=q.ordered_funnel;
+$('path').innerHTML=table(['阶段','不限商品','同一商品'],[['浏览',num(o.view),num(f.viewers)],['加购',num(o.view_to_cart),num(f.carts)],['购买',num(o.view_cart_to_purchase),num(f.buyers)]]);
+$('segments').innerHTML=table(['访客类型','人数','占比'],data.segments.map(x=>[x.segment,num(x.visitors),pct(x.visitors/q.visitors)]));
+$('timebars').innerHTML=[['1 小时内',t.hour],['超过 1 小时至 1 天',t.day-t.hour],['超过 1 天至 7 天',t.week-t.day],['超过 7 天',t.buyers-t.week]].map(([k,v])=>k+'　'+num(v)+' 人 · '+pct(v/t.buyers)+'<i style="width:'+pct(v/t.buyers)+'"></i>').join('');
+$('note').textContent='每名访客每件商品取首次加购。排除观察不足 7 天的 '+num(b.excluded)+' 组后，剩余 '+num(b.eligible)+' 组，其中 '+num(b.eligible-b.converted)+' 组未购。';
+$('baseline').textContent='每人只取最早加购的一件商品，24 小时后仍未购的 '+num(r.candidates)+' 人中，'+r.returned+' 人在第 2 至 7 天购买该商品（'+pct(r.returned/r.candidates)+'）。';
+function products(){
+const min=+$('minimum').value,key=$('sort').value,head=['商品编号','加购人数','未购人数','未购率'];
+const rows=data.items.filter(x=>x.carts>=min).map(x=>({...x,rate:x.lost/x.carts})).sort((a,b)=>b[key]-a[key]||b.carts-a.carts).map(x=>[x.itemid,x.carts,x.lost,pct(x.rate)]);
+$('threshold').textContent=min;$('products').innerHTML=table(head,rows.slice(0,10));$('count').textContent='共 '+rows.length+' 件，展示前 '+Math.min(10,rows.length)+' 件';
+$('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[head,...rows].map(x=>x.join(',')).join('\n')],{type:'text/csv'}));a.download='items.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}
+function estimate(){
+const [coverage,lift,cost,margin]=['coverage','lift','cost','margin'].map(k=>+$(k).value);
+$('share').textContent=coverage+'%';
+const n=Math.round(r.candidates*coverage/100),base=r.returned/r.candidates,add=n*(Math.max(0,Math.min(1,base+lift/100))-base);
+$('estimate').innerHTML=[...document.querySelectorAll('input[type=number]')].some(e=>!e.value||!e.validity.valid)?'请检查输入值':'预计新增 '+add.toFixed(1)+' 名买家<br>扣除成本后 '+(margin*add-cost*n).toFixed(2)+' 元<br>盈亏平衡增量 '+(n?(100*cost/margin).toFixed(3)+' 个百分点':'—')}
+$('sort').onchange=products;$('minimum').oninput=products;document.addEventListener('input',estimate);products();estimate();
+</script></html>

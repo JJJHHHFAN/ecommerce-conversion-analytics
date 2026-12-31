@@ -16,6 +16,8 @@ from sklearn.metrics import average_precision_score, precision_score, recall_sco
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from src.conversion import export
+from src.offline import render
 from src.logic import build_snapshot, ordered_funnel
 
 
@@ -72,6 +74,7 @@ def main():
     import os
     os.chdir(ROOT)
     db.execute((ROOT / "sql/01_clean.sql").read_text(encoding="utf-8"))
+    export(db, ROOT / "reports")
     raw_count = db.execute("SELECT COUNT(*) FROM read_csv('data/raw/events.csv', header=true, all_varchar=true)").fetchone()[0]
     overview = db.execute("SELECT COUNT(*), COUNT(DISTINCT visitorid), COUNT(DISTINCT itemid), MIN(event_time), MAX(event_time) FROM events_clean").fetchone()
     counts = db.execute("SELECT event, COUNT(*) FROM events_clean GROUP BY event").fetchall()
@@ -118,6 +121,7 @@ def main():
     }
     save_json(ROOT / "reports/data_quality.json", data_report)
     save_json(ROOT / "reports/model_metrics.json", model_report)
+    (ROOT / "reports/overview.html").write_text(render(), encoding="utf-8")
     fig, ax = plt.subplots(figsize=(8, 4))
     daily = by_day.pivot(index="event_date", columns="event", values="events").fillna(0)
     for col in ["view", "addtocart", "transaction"]:
